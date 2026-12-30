@@ -31,6 +31,8 @@ To print the readings once in the terminal:
 ./TrayStats.app/Contents/MacOS/TrayStats --print
 ```
 
+To change the icon, edit `icon/AppIcon.icon` in Icon Composer, then run `icon/compile.sh` (needs Xcode 26 or later) and `build.sh`.
+
 ## How it measures
 
 - **CPU and memory** are read every 2 seconds. Memory is app + wired + compressed, without cached files.
