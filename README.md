@@ -7,6 +7,16 @@ A tiny macOS menu bar app that shows CPU, memory and disk usage. One Swift file,
 - Click it for details and the top 5 processes by CPU
 - Optional launch at login
 
+## Install
+
+Needs macOS 14 or later, on Apple silicon or Intel.
+
+1. Download `TrayStats.zip` from [Releases](https://github.com/PavelLaptev/TrayStats/releases) and unzip it.
+2. Move `TrayStats.app` to your Applications folder and open it.
+3. macOS will block it the first time, because the app isn't notarized by Apple. Open **System Settings → Privacy & Security**, scroll down, and click **Open Anyway** next to TrayStats.
+
+The readings appear in the menu bar; there is no Dock icon. If you don't see them, they may be hidden behind the notch.
+
 ## Build and run
 
 Needs macOS 14 or later and Xcode or its command line tools.

@@ -1,10 +1,16 @@
 #!/bin/bash
-# Builds TrayStats.app next to this script.
+# Builds TrayStats.app (Apple silicon and Intel) next to this script.
+# With --zip, also makes TrayStats.zip for a release.
 set -euo pipefail
 cd "$(dirname "$0")"
 rm -rf TrayStats.app
 mkdir -p TrayStats.app/Contents/MacOS
-swiftc -O -target "$(uname -m)-apple-macosx14.0" main.swift -o TrayStats.app/Contents/MacOS/TrayStats
+TMP=$(mktemp -d)
+trap 'rm -rf "$TMP"' EXIT
+for arch in arm64 x86_64; do
+  swiftc -O -target "$arch-apple-macosx14.0" main.swift -o "$TMP/$arch"
+done
+lipo -create "$TMP/arm64" "$TMP/x86_64" -output TrayStats.app/Contents/MacOS/TrayStats
 cat > TrayStats.app/Contents/Info.plist <<'PLIST'
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
@@ -21,3 +27,8 @@ cat > TrayStats.app/Contents/Info.plist <<'PLIST'
 PLIST
 codesign --force --sign - TrayStats.app
 echo "Built $PWD/TrayStats.app"
+if [[ "${1:-}" == "--zip" ]]; then
+  rm -f TrayStats.zip
+  ditto -c -k --norsrc --keepParent TrayStats.app TrayStats.zip
+  echo "Built $PWD/TrayStats.zip"
+fi
