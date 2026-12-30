@@ -123,12 +123,22 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private var shownState = ""
 
     func applicationDidFinishLaunching(_ notification: Notification) {
+        importOldSettings()
         menu.delegate = self
         statusItem.menu = menu
         refresh()
         let timer = Timer(timeInterval: 2, repeats: true) { [weak self] _ in self?.refresh() }
         timer.tolerance = 0.3
         RunLoop.main.add(timer, forMode: .common) // .common keeps it updating while the menu is open
+    }
+
+    /// The app used to be called TrayStats; keep the choices made there.
+    private func importOldSettings() {
+        guard let old = UserDefaults(suiteName: "local.traystats") else { return }
+        for key in ["layout"] + Metric.allCases.map({ "show\($0.rawValue)" })
+        where UserDefaults.standard.object(forKey: key) == nil {
+            if let value = old.object(forKey: key) { UserDefaults.standard.set(value, forKey: key) }
+        }
     }
 
     private func refresh() {
@@ -312,7 +322,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         menu.addItem(.separator())
         add("Open Activity Monitor", #selector(openActivityMonitor))
         add("Launch at Login", #selector(toggleLogin)).state = SMAppService.mainApp.status == .enabled ? .on : .off
-        menu.addItem(withTitle: "Quit TrayStats", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
+        menu.addItem(withTitle: "Quit Nosy", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
     }
 
     func menuDidClose(_ menu: NSMenu) {
