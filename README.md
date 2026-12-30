@@ -35,3 +35,7 @@ To print the readings once in the terminal:
 
 - **CPU and memory** are read every 2 seconds. Memory is app + wired + compressed, without cached files.
 - **Disk** is read once a minute and when the menu opens, because that reading is slow. Space macOS can clear counts as free.
+
+## License
+
+[MIT](LICENSE)
