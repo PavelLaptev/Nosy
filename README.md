@@ -4,7 +4,7 @@ A tiny macOS menu bar app that shows CPU, memory and disk usage. One Swift file,
 
 - Four layouts: icons and numbers, text labels, stacked, bars
 - Turns red at 85% CPU, or 90% memory or disk
-- Click it for details and the top 5 processes by CPU
+- Click it for details and the top 5 processes by CPU and top 5 apps by memory
 - Optional launch at login
 
 ## Install
@@ -38,6 +38,7 @@ To change the icon, edit `icon/AppIcon.icon` in Icon Composer, then run `icon/co
 ## How it measures
 
 - **CPU and memory** are read every 2 seconds. Memory is app + wired + compressed, without cached files.
+- **Top Memory** adds each app's helper processes together, using the same figure as Activity Monitor. It covers only apps running under your account, so it doesn't add up to the total.
 - **Disk** is read once a minute and when the menu opens, because that reading is slow. Space macOS can clear counts as free.
 
 ## License

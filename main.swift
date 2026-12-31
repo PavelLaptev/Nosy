@@ -58,6 +58,31 @@ final class SystemReader {
         return Usage(used: Double(total) - Double(free), total: Double(total))
     }
 
+    /// Memory per app, with an app's helper processes added together. Uses the same figure as
+    /// Activity Monitor's Memory column. macOS only shares it for the user's own processes.
+    func topMemory(_ limit: Int = 5) -> [(name: String, bytes: Double)] {
+        var pids = [pid_t](repeating: 0, count: Int(proc_listallpids(nil, 0)) + 100)
+        let found = proc_listallpids(&pids, Int32(pids.count * MemoryLayout<pid_t>.size))
+        var totals: [String: Double] = [:]
+        for pid in pids.prefix(max(Int(found), 0)) {
+            var info = rusage_info_v2()
+            let result = withUnsafeMutablePointer(to: &info) {
+                $0.withMemoryRebound(to: rusage_info_t?.self, capacity: 1) {
+                    proc_pid_rusage(pid, RUSAGE_INFO_V2, $0)
+                }
+            }
+            var buffer = [CChar](repeating: 0, count: 4096)
+            guard result == 0, proc_pidpath(pid, &buffer, UInt32(buffer.count)) > 0 else { continue }
+            let parts = String(cString: buffer).split(separator: "/")
+            // The outermost .app is the one the user knows, e.g. Safari rather than its helpers.
+            let app = parts.first { $0.hasSuffix(".app") }.map { String($0.dropLast(4)) }
+            guard var name = app ?? parts.last.map(String.init) else { continue }
+            if name == "com.apple.WebKit.WebContent" { name = "Web pages (Safari and others)" }
+            totals[name, default: 0] += Double(info.ri_phys_footprint)
+        }
+        return totals.sorted { $0.value > $1.value }.prefix(limit).map { (name: $0.key, bytes: $0.value) }
+    }
+
     func topProcesses(_ limit: Int = 5) -> [(name: String, cpu: String)] {
         let process = Process()
         let pipe = Pipe()
@@ -292,7 +317,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         menu.removeAllItems()
         detailItems.removeAll()
         for metric in Metric.allCases {
-            let item = menu.addItem(withTitle: detail(metric), action: nil, keyEquivalent: "")
+            let item = add(detail(metric), #selector(openActivityMonitor))
             item.image = NSImage(systemSymbolName: metric.symbol, accessibilityDescription: nil)
             detailItems[metric] = item
         }
@@ -300,7 +325,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         menu.addItem(.separator())
         menu.addItem(.sectionHeader(title: "Top CPU (100% = one core)"))
         for process in reader.topProcesses() {
-            menu.addItem(withTitle: "\(process.cpu)%  \(process.name)", action: nil, keyEquivalent: "")
+            add("\(process.cpu)%  \(process.name)", #selector(openActivityMonitor))
+        }
+
+        menu.addItem(.separator())
+        menu.addItem(.sectionHeader(title: "Top Memory (your apps)"))
+        for app in reader.topMemory() {
+            add("\(formatBytes(app.bytes, .memory))  \(app.name)", #selector(openActivityMonitor))
         }
 
         menu.addItem(.separator())
@@ -375,6 +406,7 @@ if CommandLine.arguments.contains("--print") { // one-shot readings, for checkin
     if let m = reader.memory() { print("memory", m.percent, formatBytes(m.used, .memory), formatBytes(m.total, .memory)) }
     if let d = reader.disk() { print("disk", d.percent, formatBytes(d.total - d.used, .file), "free of", formatBytes(d.total, .file)) }
     for p in reader.topProcesses() { print(p.cpu, p.name) }
+    for a in reader.topMemory() { print(formatBytes(a.bytes, .memory), a.name) }
 } else {
     let delegate = AppDelegate()
     NSApplication.shared.delegate = delegate
